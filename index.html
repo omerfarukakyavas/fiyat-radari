@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FiyatRadarı — Kişisel Fiyat Takip Sistemi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Özel ince kaydırma çubuğu */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+    <!-- Üst Bilgi Çubuğu (Navbar) -->
+    <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+            <!-- Logo ve Başlık -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                        <polyline points="16 7 22 7 22 13"></polyline>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-bold tracking-tight">FiyatRadarı</h1>
+                        <span id="connectionBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                            Önizleme Modu
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Amazon, Trendyol, Hepsiburada ve N11 Kişisel Takip Paneli</p>
+                </div>
+            </div>
+
+            <!-- Sağ Aksiyon Butonları -->
+            <div class="flex items-center gap-2">
+                <!-- Şimdi Kontrol Et (GitHub Actions Tetikleyici / Simülasyon) -->
+                <button id="runCheckBtn" onclick="triggerManualCheck()" class="flex items-center gap-1.5 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    <svg id="runCheckIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                        <path d="M3 3v5h5"></path>
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                        <path d="M16 16h5v5"></path>
+                    </svg>
+                    <span class="hidden md:inline">Fiyatları Kontrol Et</span>
+                </button>
+
+                <!-- Tema Değiştirici -->
+                <button onclick="toggleTheme()" title="Görünümü Değiştir" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+                    <svg id="sunIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                    </svg>
+                    <svg id="moonIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                    </svg>
+                </button>
+
+                <!-- GitHub Bağlantı Ayarları -->
+                <button onclick="openSettingsModal()" class="flex items-center gap-1.5 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm shadow-indigo-500/20 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span>Ayarlar</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- Özet İstatistik Kartları -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Takip Edilen Ürün</span>
+                <div class="mt-1 flex items-baseline justify-between">
+                    <span id="statTotal" class="text-2xl font-bold">0</span>
+                    <span class="text-xs text-slate-400">aktif link</span>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <span class="text-xs font-medium text-emerald-600 dark:text-emerald-400">Hedefe Ulaşan</span>
+                <div class="mt-1 flex items-baseline justify-between">
+                    <span id="statTargetHit" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">0</span>
+                    <span class="text-xs text-emerald-500/80">alım fırsatı</span>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <span class="text-xs font-medium text-sky-600 dark:text-sky-400">Fiyatı Düşenler</span>
+                <div class="mt-1 flex items-baseline justify-between">
+                    <span id="statDropped" class="text-2xl font-bold text-sky-600 dark:text-sky-400">0</span>
+                    <span class="text-xs text-sky-500/80">ilk fiyata göre</span>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Son Kontrol</span>
+                <div class="mt-1 flex items-baseline justify-between">
+                    <span id="statLastCheck" class="text-sm sm:text-base font-semibold truncate">—</span>
+                    <span class="text-xs text-emerald-500 flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Otomatik
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Yeni Ürün Ekleme Kartı -->
+        <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-base font-semibold">Yeni Ürün Takibi Ekle</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Amazon, Trendyol, Hepsiburada veya N11 ürün linkini yapıştırın.</p>
+                </div>
+                <!-- Otomatik Algılanan Mağaza Rozeti -->
+                <span id="detectedStoreBadge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-lg"></span>
+            </div>
+
+            <form id="addProductForm" onsubmit="handleAddProduct(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <!-- Ürün Linki -->
+                <div class="md:col-span-5">
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Ürün Linki (URL) *</label>
+                    <input
+                        type="url"
+                        id="productUrlInput"
+                        required
+                        oninput="handleUrlInput(this.value)"
+                        placeholder="https://www.trendyol.com/..."
+                        class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                    >
+                </div>
+
+                <!-- Ürün Adı (Opsiyonel - Linkten otomatik doldurulur) -->
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Ürün Adı <span class="text-slate-400 font-normal">(Otomatik)</span></label>
+                    <input
+                        type="text"
+                        id="productNameInput"
+                        placeholder="Örn: AirPods Pro 2"
+                        class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                    >
+                </div>
+
+                <!-- Hedef Fiyat -->
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Hedef Fiyat (₺) *</label>
+                    <input
+                        type="number"
+                        id="targetPriceInput"
+                        required
+                        min="1"
+                        step="any"
+                        placeholder="Örn: 8500"
+                        class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                    >
+                </div>
+
+                <!-- Ekle Butonu -->
+                <div class="md:col-span-2 flex items-end">
+                    <button
+                        type="submit"
+                        class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-medium text-sm shadow-sm shadow-indigo-500/20 transition flex items-center justify-center gap-1.5"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        <span>Takibe Al</span>
+                    </button>
+                </div>
+
+                <!-- Ek Bildirim Tercihi -->
+                <div class="md:col-span-12 flex items-center pt-1">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="notifyAnyDropInput" checked class="w-4 h-4 rounded text-indigo-600 bg-slate-100 border-slate-300 focus:ring-indigo-500">
+                        <span class="text-xs text-slate-600 dark:text-slate-400">Hedef fiyata henüz inmese bile <strong>herhangi bir indirim olduğunda</strong> da Telegram'dan haber ver</span>
+                    </label>
+                </div>
+            </form>
+        </section>
+
+        <!-- Filtreler ve Arama Çubuğu -->
+        <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <!-- Mağaza ve Durum Sekmeleri -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="filterTabs">
+                <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap bg-indigo-600 text-white">Tümü</button>
+                <button onclick="setFilter('target')" data-filter="target" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">🎯 Hedefe Ulaşanlar</button>
+                <button onclick="setFilter('dropped')" data-filter="dropped" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">🟢 Fiyatı Düşenler</button>
+                <button onclick="setFilter('amazon')" data-filter="amazon" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">Amazon</button>
+                <button onclick="setFilter('trendyol')" data-filter="trendyol" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">Trendyol</button>
+                <button onclick="setFilter('hepsiburada')" data-filter="hepsiburada" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">Hepsiburada</button>
+                <button onclick="setFilter('n11')" data-filter="n11" class="filter-btn px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800">N11</button>
+            </div>
+
+            <!-- Arama Kutusu -->
+            <div class="relative w-full sm:w-60">
+                <input
+                    type="text"
+                    id="searchInput"
+                    oninput="renderProducts()"
+                    placeholder="Ürünlerde ara..."
+                    class="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </div>
+        </section>
+
+        <!-- Ürün Kartları Listesi -->
+        <section id="productsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- JavaScript ile doldurulacak -->
+        </section>
+
+    </main>
+
+    <!-- GitHub Ayarları Modalı -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold">GitHub Depo Bağlantısı</h3>
+                <button onclick="closeSettingsModal()" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                4. Aşamada GitHub deponu oluşturduğumuzda bu bilgileri gireceksin. Bilgiler yalnızca senin tarayıcında (<code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">localStorage</code>) saklanır. Şu an boş bırakarak <strong>Önizleme Modunda</strong> test edebilirsin.
+            </p>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">GitHub Kullanıcı Adı</label>
+                    <input type="text" id="ghOwnerInput" placeholder="ornek: ahmetyilmaz" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Depo Adı (Repository)</label>
+                    <input type="text" id="ghRepoInput" placeholder="ornek: fiyat-takip" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">GitHub Erişim Anahtarı (Token)</label>
+                    <input type="password" id="ghTokenInput" placeholder="github_pat_..." class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 gap-2">
+                <button onclick="clearGitHubSettings()" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl transition">
+                    Bağlantıyı Sıfırla
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeSettingsModal()" class="px-4 py-2 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">İptal</button>
+                    <button onclick="saveGitHubSettings()" class="px-4 py-2 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white">Kaydet ve Senkronize Et</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hedef Fiyat Düzenleme Modalı -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <h3 class="text-base font-bold">Hedef Fiyatı Güncelle</h3>
+            <p id="editProductName" class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2"></p>
+            <input type="hidden" id="editProductId">
+            <div>
+                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Yeni Hedef Fiyat (₺)</label>
+                <input type="number" id="editTargetPriceInput" min="1" step="any" class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeEditModal()" class="px-4 py-2 text-xs font-medium rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Vazgeç</button>
+                <button onclick="saveEditedProduct()" class="px-4 py-2 text-xs font-medium rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white">Güncelle</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bildirim Kutusu (Toast) -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <script>
+        // ==========================================
+        // MAĞAZA TANIMLARI VE RENK ROZETLERİ
+        // ==========================================
+        const STORE_CONFIG = {
+            amazon: {
+                label: 'Amazon',
+                badgeClass: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+            },
+            trendyol: {
+                label: 'Trendyol',
+                badgeClass: 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/30'
+            },
+            hepsiburada: {
+                label: 'Hepsiburada',
+                badgeClass: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
+            },
+            n11: {
+                label: 'N11',
+                badgeClass: 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30'
+            },
+            other: {
+                label: 'Diğer Mağaza',
+                badgeClass: 'bg-slate-500/15 text-slate-600 dark:text-slate-400 border border-slate-500/30'
+            }
+        };
+
+        // Önizleme modunda ilk açılışta görünecek örnek ürünler
+        const DEMO_PRODUCTS = [
+            {
+                id: 'prod_demo_1',
+                name: 'Sony WH-1000XM5 Kablosuz Gürültü Engelleyici Kulaklık',
+                url: 'https://www.amazon.com.tr/dp/B09XS7JWHH',
+                store: 'amazon',
+                targetPrice: 11500,
+                notifyAnyDrop: true,
+                currentPrice: 11299,
+                initialPrice: 12999,
+                previousPrice: 11999,
+                lastChecked: 'Bugün 18:30',
+                history: [12999, 12450, 11999, 11299]
+            },
+            {
+                id: 'prod_demo_2',
+                name: 'Philips Espresso Makinesi 5400 Serisi LatteGo EP5447/90',
+                url: 'https://www.trendyol.com/philips/ep5447-90-tam-otomatik-espresso-makinesi-p-123456',
+                store: 'trendyol',
+                targetPrice: 19500,
+                notifyAnyDrop: true,
+                currentPrice: 20499,
+                initialPrice: 21999,
+                previousPrice: 21999,
+                lastChecked: 'Bugün 18:30',
+                history: [21999, 21499, 20900, 20499]
+            },
+            {
+                id: 'prod_demo_3',
+                name: 'Samsung 990 PRO 2TB PCIe 4.0 NVMe M.2 SSD',
+                url: 'https://www.hepsiburada.com/samsung-990-pro-2tb-pm-HBC00003',
+                store: 'hepsiburada',
+                targetPrice: 6800,
+                notifyAnyDrop: false,
+                currentPrice: 7650,
+                initialPrice: 7200,
+                previousPrice: 7200,
+                lastChecked: 'Bugün 18:30',
+                history: [7200, 7200, 7450, 7650]
+            },
+            {
+                id: 'prod_demo_4',
+                name: 'Logitech MX Master 3S Kablosuz Performans Mouse',
+                url: 'https://www.n11.com/urun/logitech-mx-master-3s-kablosuz-mouse-12345',
+                store: 'n11',
+                targetPrice: 3600,
+                notifyAnyDrop: true,
+                currentPrice: 3549,
+                initialPrice: 3899,
+                previousPrice: 3750,
+                lastChecked: 'Bugün 18:30',
+                history: [3899, 3899, 3750, 3549]
+            }
+        ];
+
+        // Uygulama Durumu (State)
+        let products = [];
+        let activeFilter = 'all';
+        let githubFileSha = null; // GitHub API dosya güncellemesi için gerekli SHA
+
+        // ==========================================
+        // BAŞLANGIÇ YÜKLEMESİ
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', async () => {
+            initTheme();
+            await loadData();
+        });
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('fr_theme') || 'dark';
+            document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('fr_theme', isDark ? 'dark' : 'light');
+        }
+
+        // ==========================================
+        // VERİ YÖNETİMİ (LOCALSTORAGE + GITHUB API)
+        // ==========================================
+        function getGitHubConfig() {
+            const owner = localStorage.getItem('fr_gh_owner') || '';
+            const repo = localStorage.getItem('fr_gh_repo') || '';
+            const token = localStorage.getItem('fr_gh_token') || '';
+            return { owner, repo, token, isConfigured: Boolean(owner && repo && token) };
+        }
+
+        // Türkçe karakter uyumlu Base64 kodlama / çözme
+        function utf8ToBase64(str) {
+            return btoa(unescape(encodeURIComponent(str)));
+        }
+        function base64ToUtf8(str) {
+            return decodeURIComponent(escape(atob(str.replace(/\s/g, ''))));
+        }
+
+        async function loadData() {
+            const gh = getGitHubConfig();
+            updateConnectionBadge(gh.isConfigured);
+
+            if (gh.isConfigured) {
+                try {
+                    const res = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/products.json`, {
+                        headers: {
+                            'Authorization': `Bearer ${gh.token}`,
+                            'Accept': 'application/vnd.github.v3+json'
+                        }
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        githubFileSha = data.sha;
+                        products = JSON.parse(base64ToUtf8(data.content));
+                        renderAll();
+                        return;
+                    } else if (res.status === 404) {
+                        products = [];
+                        renderAll();
+                        showToast('GitHub deponuzda products.json henüz yok, ilk ürünü eklediğinizde otomatik oluşturulacak.', 'info');
+                        return;
+                    } else {
+                        throw new Error('GitHub API yanıt hatası');
+                    }
+                } catch (err) {
+                    showToast('GitHub bağlantısı kurulamadı, yerel veriler gösteriliyor.', 'error');
+                }
+            }
+
+            // Yerel (Önizleme) Modu
+            const savedLocal = localStorage.getItem('fr_products');
+            if (savedLocal) {
+                products = JSON.parse(savedLocal);
+            } else {
+                products = [...DEMO_PRODUCTS];
+                localStorage.setItem('fr_products', JSON.stringify(products));
+            }
+            renderAll();
+        }
+
+        async function persistData() {
+            // Her zaman yerel kopyayı güncelle
+            localStorage.setItem('fr_products', JSON.stringify(products));
+            renderAll();
+
+            const gh = getGitHubConfig();
+            if (!gh.isConfigured) return;
+
+            try {
+                const bodyPayload = {
+                    message: 'Web panelinden ürün listesi güncellendi',
+                    content: utf8ToBase64(JSON.stringify(products, null, 2))
+                };
+                if (githubFileSha) bodyPayload.sha = githubFileSha;
+
+                const res = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/products.json`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${gh.token}`,
+                        'Accept': 'application/vnd.github.v3+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(bodyPayload)
+                });
+
+                if (!res.ok) throw new Error('Kayıt başarısız');
+                const resData = await res.json();
+                githubFileSha = resData.content.sha;
+                showToast('GitHub deponuzla senkronize edildi.', 'success');
+            } catch (err) {
+                showToast('GitHub senkronizasyon hatası! Ayarlarınızı kontrol edin.', 'error');
+            }
+        }
+
+        function updateConnectionBadge(isConnected) {
+            const badge = document.getElementById('connectionBadge');
+            if (isConnected) {
+                badge.textContent = 'GitHub Bağlı';
+                badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
+            } else {
+                badge.textContent = 'Önizleme Modu';
+                badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
+            }
+        }
+
+        // ==========================================
+        // LİNK ANALİZİ (MAĞAZA & ÜRÜN ADI ÇIKARMA)
+        // ==========================================
+        function detectStoreFromUrl(url) {
+            const lower = url.toLowerCase();
+            if (lower.includes('amazon.com')) return 'amazon';
+            if (lower.includes('trendyol.com') || lower.includes('ty.gl')) return 'trendyol';
+            if (lower.includes('hepsiburada.com') || lower.includes('hb.biz')) return 'hepsiburada';
+            if (lower.includes('n11.com')) return 'n11';
+            return 'other';
+        }
+
+        function extractTitleFromUrl(url) {
+            try {
+                const parsed = new URL(url);
+                const segments = parsed.pathname.split('/').filter(Boolean);
+                if (!segments.length) return '';
+
+                // Genellikle en uzun anlamlı segment ürün adını içerir
+                let slug = segments.reduce((a, b) => (b.length > a.length ? b : a), segments[0]);
+
+                // Mağaza kodlarını temizle (-p-12345, -pm-HBC... vb.)
+                slug = slug
+                    .replace(/-p-\d+.*$/i, '')
+                    .replace(/-pm-[a-z0-9]+.*$/i, '')
+                    .replace(/^dp$/i, '');
+
+                if (!slug || slug.length < 3) return '';
+
+                return slug
+                    .split('-')
+                    .filter(w => w.length > 0)
+                    .slice(0, 8)
+                    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+                    .join(' ');
+            } catch {
+                return '';
+            }
+        }
+
+        function handleUrlInput(url) {
+            const badge = document.getElementById('detectedStoreBadge');
+            const nameInput = document.getElementById('productNameInput');
+
+            if (!url.trim()) {
+                badge.classList.add('hidden');
+                return;
+            }
+
+            const storeKey = detectStoreFromUrl(url);
+            const store = STORE_CONFIG[storeKey];
+            badge.textContent = `${store.label} Algılandı`;
+            badge.className = `text-xs font-semibold px-2.5 py-1 rounded-lg ${store.badgeClass}`;
+
+            // Kullanıcı henüz özel isim yazmadıysa URL'den okunaklı isim öner
+            if (!nameInput.dataset.userTyped) {
+                const guessedName = extractTitleFromUrl(url);
+                if (guessedName) nameInput.value = guessedName;
+            }
+        }
+
+        document.getElementById('productNameInput').addEventListener('input', function() {
+            this.dataset.userTyped = this.value.trim() ? 'true' : '';
+        });
+
+        // ==========================================
+        // ÜRÜN EKLEME, DÜZENLEME VE SİLME
+        // ==========================================
+        async function handleAddProduct(event) {
+            event.preventDefault();
+            const urlInput = document.getElementById('productUrlInput');
+            const nameInput = document.getElementById('productNameInput');
+            const targetInput = document.getElementById('targetPriceInput');
+            const notifyAnyInput = document.getElementById('notifyAnyDropInput');
+
+            const url = urlInput.value.trim();
+            const store = detectStoreFromUrl(url);
+            const targetPrice = parseFloat(targetInput.value);
+            const name = nameInput.value.trim() || `${STORE_CONFIG[store].label} Ürünü (İlk kontrolde güncellenecek)`;
+
+            const newProduct = {
+                id: 'prod_' + Date.now(),
+                name,
+                url,
+                store,
+                targetPrice,
+                notifyAnyDrop: notifyAnyInput.checked,
+                currentPrice: null, // Bot ilk kez çalıştığında gerçek fiyat yazılacak
+                initialPrice: null,
+                previousPrice: null,
+                lastChecked: 'İlk kontrol bekleniyor',
+                history: []
+            };
+
+            products.unshift(newProduct);
+
+            // Formu temizle
+            urlInput.value = '';
+            nameInput.value = '';
+            nameInput.dataset.userTyped = '';
+            targetInput.value = '';
+            document.getElementById('detectedStoreBadge').classList.add('hidden');
+
+            await persistData();
+            showToast('Ürün takip listesine eklendi!', 'success');
+        }
+
+        async function deleteProduct(id) {
+            products = products.filter(p => p.id !== id);
+            await persistData();
+            showToast('Ürün takipten çıkarıldı.', 'info');
+        }
+
+        function openEditModal(id) {
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+            document.getElementById('editProductId').value = product.id;
+            document.getElementById('editProductName').textContent = product.name;
+            document.getElementById('editTargetPriceInput').value = product.targetPrice;
+            const modal = document.getElementById('editModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveEditedProduct() {
+            const id = document.getElementById('editProductId').value;
+            const newTarget = parseFloat(document.getElementById('editTargetPriceInput').value);
+            if (!newTarget || newTarget <= 0) return;
+
+            const product = products.find(p => p.id === id);
+            if (product) {
+                product.targetPrice = newTarget;
+                closeEditModal();
+                await persistData();
+                showToast('Hedef fiyat güncellendi.', 'success');
+            }
+        }
+
+        // ==========================================
+        // MANUEL KONTROL TETİKLEYİCİ
+        // ==========================================
+        async function triggerManualCheck() {
+            const icon = document.getElementById('runCheckIcon');
+            icon.classList.add('animate-spin');
+
+            const gh = getGitHubConfig();
+            if (gh.isConfigured) {
+                try {
+                    const res = await fetch(`https://api.github.com/repos/${gh.owner}/${gh.repo}/actions/workflows/price_check.yml/dispatches`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${gh.token}`,
+                            'Accept': 'application/vnd.github.v3+json',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ ref: 'main' })
+                    });
+                    if (res.ok) {
+                        showToast('GitHub Actions botu uyandırıldı! 1-2 dk içinde fiyatlar güncellenecek.', 'success');
+                    } else {
+                        showToast('Bot henüz kurulmadı (3. Aşamada ekleyeceğiz).', 'info');
+                    }
+                } catch {
+                    showToast('GitHub Actions tetiklenemedi.', 'error');
+                }
+                setTimeout(() => icon.classList.remove('animate-spin'), 1000);
+                return;
+            }
+
+            // Önizleme modunda canlı simülasyon: Yeni eklenen bekleyen ürünlere örnek fiyat ata
+            setTimeout(async () => {
+                const nowStr = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+                products.forEach(p => {
+                    if (p.currentPrice === null) {
+                        const simulatedPrice = Math.round(p.targetPrice * (0.95 + Math.random() * 0.2));
+                        p.currentPrice = simulatedPrice;
+                        p.initialPrice = simulatedPrice;
+                        p.previousPrice = simulatedPrice;
+                        p.history = [simulatedPrice];
+                    } else {
+                        p.previousPrice = p.currentPrice;
+                        const delta = Math.round((Math.random() - 0.6) * (p.currentPrice * 0.04));
+                        p.currentPrice = Math.max(50, p.currentPrice + delta);
+                        p.history = [...(p.history || []), p.currentPrice].slice(-8);
+                    }
+                    p.lastChecked = `Bugün ${nowStr}`;
+                });
+                icon.classList.remove('animate-spin');
+                await persistData();
+                showToast('Önizleme simülasyonu: Fiyatlar kontrol edildi!', 'success');
+            }, 700);
+        }
+
+        // ==========================================
+        // ARAYÜZ ÇİZİMİ (RENDER) VE FİLTRELEME
+        // ==========================================
+        function formatTL(amount) {
+            if (amount === null || amount === undefined) return 'Bekleniyor';
+            return new Intl.NumberFormat('tr-TR', {
+                style: 'currency',
+                currency: 'TRY',
+                maximumFractionDigits: 0
+            }).format(amount);
+        }
+
+        function setFilter(filter) {
+            activeFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filter) {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap bg-indigo-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'filter-btn px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+                }
+            });
+            renderProducts();
+        }
+
+        function renderAll() {
+            renderStats();
+            renderProducts();
+        }
+
+        function renderStats() {
+            const total = products.length;
+            const targetHit = products.filter(p => p.currentPrice !== null && p.currentPrice <= p.targetPrice).length;
+            const dropped = products.filter(p => p.currentPrice !== null && p.initialPrice !== null && p.currentPrice < p.initialPrice).length;
+            const latestCheck = products.find(p => p.lastChecked && !p.lastChecked.includes('bekleniyor'))?.lastChecked || 'Henüz yok';
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statTargetHit').textContent = targetHit;
+            document.getElementById('statDropped').textContent = dropped;
+            document.getElementById('statLastCheck').textContent = latestCheck;
+        }
+
+        // Mini SVG Fiyat Çizgisi (Sparkline)
+        function createSparklineSvg(history, isDown) {
+            if (!history || history.length < 2) return '';
+            const min = Math.min(...history);
+            const max = Math.max(...history);
+            const range = max - min || 1;
+            const width = 76;
+            const height = 24;
+
+            const points = history.map((val, idx) => {
+                const x = (idx / (history.length - 1)) * width;
+                const y = height - ((val - min) / range) * (height - 6) - 3;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+
+            const strokeColor = isDown ? '#10b981' : '#f43f5e';
+            return `
+                <svg width="${width}" height="${height}" class="overflow-visible">
+                    <polyline fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${points}" />
+                </svg>
+            `;
+        }
+
+        function renderProducts() {
+            const container = document.getElementById('productsContainer');
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+
+            const filtered = products.filter(p => {
+                if (query && !p.name.toLowerCase().includes(query) && !p.store.toLowerCase().includes(query)) {
+                    return false;
+                }
+                if (activeFilter === 'target') return p.currentPrice !== null && p.currentPrice <= p.targetPrice;
+                if (activeFilter === 'dropped') return p.currentPrice !== null && p.initialPrice !== null && p.currentPrice < p.initialPrice;
+                if (['amazon', 'trendyol', 'hepsiburada', 'n11'].includes(activeFilter)) return p.store === activeFilter;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="md:col-span-2 bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-800 rounded-2xl p-10 text-center">
+                        <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Bu görünümde gösterilecek ürün bulunamadı.</p>
+                        <p class="text-xs text-slate-400 mt-1">Yukarıdaki kutudan ürün linkini yapıştırarak hemen takibe başlayabilirsin.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(p => {
+                const storeInfo = STORE_CONFIG[p.store] || STORE_CONFIG.other;
+                const hasPrice = p.currentPrice !== null;
+                const isTargetHit = hasPrice && p.currentPrice <= p.targetPrice;
+                const diffFromInitial = hasPrice && p.initialPrice ? p.currentPrice - p.initialPrice : 0;
+                const diffPercent = hasPrice && p.initialPrice ? Math.round((diffFromInitial / p.initialPrice) * 100) : 0;
+
+                // Durum rozeti hesaplama
+                let statusBadge = `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-500/10 text-slate-500">⏳ İlk Kontrol Bekleniyor</span>`;
+                if (isTargetHit) {
+                    statusBadge = `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">🎯 Hedef Fiyata İndi!</span>`;
+                } else if (diffFromInitial < 0) {
+                    statusBadge = `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-400">🟢 %${Math.abs(diffPercent)} İndirimde</span>`;
+                } else if (diffFromInitial > 0) {
+                    statusBadge = `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">🔴 %${diffPercent} Arttı</span>`;
+                } else if (hasPrice) {
+                    statusBadge = `<span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-500/10 text-slate-500">⚪ Fiyat Sabit</span>`;
+                }
+
+                const cardBorder = isTargetHit
+                    ? 'border-emerald-500/50 dark:border-emerald-500/40 ring-1 ring-emerald-500/20'
+                    : 'border-slate-200 dark:border-slate-800';
+
+                return `
+                    <article class="bg-white dark:bg-slate-900 border ${cardBorder} rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4 transition hover:shadow-md">
+                        <!-- Üst Satır: Mağaza + Durum Rozeti -->
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-lg ${storeInfo.badgeClass}">
+                                    ${storeInfo.label}
+                                </span>
+                                ${statusBadge}
+                            </div>
+
+                            <!-- Ürün Başlığı -->
+                            <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="group block">
+                                <h3 class="text-sm sm:text-base font-semibold leading-snug group-hover:text-indigo-500 transition line-clamp-2">
+                                    ${p.name}
+                                </h3>
+                            </a>
+                        </div>
+
+                        <!-- Orta Satır: Fiyat Karşılaştırması ve Mini Grafik -->
+                        <div class="grid grid-cols-3 items-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                            <div>
+                                <span class="block text-[11px] text-slate-400">Güncel Fiyat</span>
+                                <span class="text-lg sm:text-xl font-bold ${isTargetHit ? 'text-emerald-600 dark:text-emerald-400' : ''}">
+                                    ${formatTL(p.currentPrice)}
+                                </span>
+                                ${hasPrice && p.initialPrice && p.initialPrice !== p.currentPrice
+                                    ? `<span class="block text-[11px] text-slate-400 line-through">İlk: ${formatTL(p.initialPrice)}</span>`
+                                    : `<span class="block text-[11px] text-slate-400">${hasPrice ? 'İlk fiyatla aynı' : '—'}</span>`
+                                }
+                            </div>
+
+                            <div>
+                                <span class="block text-[11px] text-slate-400">Hedef Fiyatın</span>
+                                <button onclick="openEditModal('${p.id}')" title="Hedef Fiyatı Düzenle" class="text-sm sm:text-base font-semibold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+                                    <span>${formatTL(p.targetPrice)}</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                                </button>
+                                <span class="block text-[11px] text-slate-400">
+                                    ${p.notifyAnyDrop ? '🔔 Her indirim açık' : '🔕 Sadece hedefte'}
+                                </span>
+                            </div>
+
+                            <div class="flex flex-col items-end justify-end">
+                                ${createSparklineSvg(p.history, diffFromInitial <= 0)}
+                                <span class="text-[10px] text-slate-400 mt-1">${p.lastChecked || ''}</span>
+                            </div>
+                        </div>
+
+                        <!-- Alt Satır: Mağazaya Git & Sil -->
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                            <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                                <span>Mağazada Gör</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                            </a>
+
+                            <button onclick="deleteProduct('${p.id}')" class="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-rose-500 transition px-2 py-1 rounded-lg hover:bg-rose-500/10">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                <span>Kaldır</span>
+                            </button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // GITHUB AYARLARI MODALI
+        // ==========================================
+        function openSettingsModal() {
+            const gh = getGitHubConfig();
+            document.getElementById('ghOwnerInput').value = gh.owner;
+            document.getElementById('ghRepoInput').value = gh.repo;
+            document.getElementById('ghTokenInput').value = gh.token;
+            const modal = document.getElementById('settingsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveGitHubSettings() {
+            const owner = document.getElementById('ghOwnerInput').value.trim();
+            const repo = document.getElementById('ghRepoInput').value.trim();
+            const token = document.getElementById('ghTokenInput').value.trim();
+
+            localStorage.setItem('fr_gh_owner', owner);
+            localStorage.setItem('fr_gh_repo', repo);
+            localStorage.setItem('fr_gh_token', token);
+
+            closeSettingsModal();
+            await loadData();
+            showToast('Bağlantı ayarları kaydedildi.', 'success');
+        }
+
+        async function clearGitHubSettings() {
+            localStorage.removeItem('fr_gh_owner');
+            localStorage.removeItem('fr_gh_repo');
+            localStorage.removeItem('fr_gh_token');
+            githubFileSha = null;
+            closeSettingsModal();
+            await loadData();
+            showToast('Önizleme moduna dönüldü.', 'info');
+        }
+
+        // ==========================================
+        // BİLDİRİM KUTUSU (TOAST)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colorMap = {
+                success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-100',
+                error: 'border-rose-500/40 bg-rose-950/90 text-rose-100',
+                info: 'border-slate-700 bg-slate-900/95 text-slate-100'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-medium shadow-lg backdrop-blur transition-all duration-300 ${colorMap[type] || colorMap.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+    </script>
+</body>
+</html>
