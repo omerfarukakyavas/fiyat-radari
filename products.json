@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "id": "prod_1795984220456",
+    "name": "iPhone 18",
+    "url": "https://amzn.eu/d/0hwumsRU",
+    "store": "other",
+    "targetPrice": 142898,
+    "notifyAnyDrop": true,
+    "currentPrice": null,
+    "initialPrice": null,
+    "previousPrice": null,
+    "lastChecked": "İlk kontrol bekleniyor",
+    "history": []
+  }
+]
