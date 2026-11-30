@@ -1,6 +1,6 @@
 import json
 import os
-import randomrandom
+import random
 import re
 import time
 import urllib.parse
